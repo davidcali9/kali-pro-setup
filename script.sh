@@ -52,6 +52,84 @@ alias tools='cd ~/tools'
 alias labs='cd ~/labs'
 alias repos='cd ~/repos'
 alias notes='cd ~/notes'
+
+# -----------------------------------------
+# Extracción de puertos en nmap grepeable
+# -----------------------------------------
+function extractPorts(){
+        ports="$(cat $1 | grep -oP '\d{1,5}/open' | awk '{print $1}' FS='/' | xargs | tr ' ' ',')"
+        ip_address="$(cat $1 | grep -oP '\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}' | sort -u | head -n 1)"
+        echo -e "\n[*] Información extraida...\n" > extractPorts.tmp
+        echo -e "\t[*] Dirección IP: $ip_address"  >> extractPorts.tmp
+        echo -e "\t[*] Puertos abiertos: $ports\n"  >> extractPorts.tmp
+        echo $ports | tr -d '\n' | xclip -sel clip
+        echo -e "[*] Puertos copiados al portapapeles\n"  >> extractPorts.tmp
+        cat extractPorts.tmp; rm extractPorts.tmp
+}
+
+#------------------------------------
+# Creación de carpetas para maquina
+#------------------------------------
+
+function testGo(){
+	if [[ -z "${1:-}" ]]; then
+		echo "Uso: $0 <nombre_maquina>"
+		return 1 2>/dev/null || exit 1
+	fi
+
+	MAQUINA="$1"
+
+	if mkdir -p "$MAQUINA"/{enum/nmap,burst,tmp,post} && cd "$MAQUINA/enum/nmap"; then
+		echo "Listo, dale con la silla"
+	else
+		echo "Error: tu nivel en la piramide es muy bajo para crear directorios."
+		return 1 2>/dev/null || exit 1
+	fi
+}
+
+# --------------------------------------------
+# Configuración de TARGET global persistente
+# --------------------------------------------
+
+# Ruta del archivo que guarda el target actual
+TARGET_FILE="${HOME}/.config/target"
+
+# Si el archivo existe y no está vacío, carga la variable
+if [[ -s "$TARGET_FILE" ]]; then
+  export TARGET="$(<"$TARGET_FILE")"
+fi
+
+# Establece un nuevo TARGET y lo guarda
+settarget() {
+  if [[ -z "$1" ]]; then
+    echo "Uso: settarget <valor>"
+    return 1
+  fi
+
+  mkdir -p "$(dirname "$TARGET_FILE")"
+  echo "$1" > "$TARGET_FILE"
+  export TARGET="$1"
+  echo "TARGET establecido: $TARGET"
+}
+
+# Borra el TARGET actual
+cleartarget() {
+  : > "$TARGET_FILE"
+  unset TARGET
+  echo "TARGET enviado con San Pedro"
+}
+
+# Muestra el valor actual
+showtarget() {
+  if [[ -z "${TARGET:-}" ]]; then
+    echo "TARGET no establecido"
+  else
+    echo "TARGET = $TARGET"
+  fi
+}
+
+# Alias cómodo
+alias tshow='showtarget'
 EOF
 
 echo "[+] Instalando tema Dracula para qterminal..."
